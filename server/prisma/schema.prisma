@@ -1,0 +1,66 @@
+// Этот файл - "чертеж" нашей базы данных
+
+// Генератор клиента для работы с базой
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Настройки подключения к базе данных
+datasource db {
+  provider = "postgresql"
+  url      = "postgresql://user:password@localhost:5432/planify"
+}
+
+// Модель Пользователя
+model User {
+  id        String   @id @default(uuid())    // Уникальный ID
+  email     String   @unique                 // Email (уникальный)
+  password  String                           // Пароль
+  name      String?                          // Имя (необязательное)
+  
+  // Связи с другими таблицами
+  blocks    Block[]                          // У пользователя много блоков
+  
+  // Даты создания и обновления
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")  // Название таблицы в базе данных
+}
+
+// Модель Блока (основная сущность)
+model Block {
+  id        String   @id @default(uuid())
+  title     String                           // Название блока
+  type      String   @default("list")        // Тип: list, kanban, table
+  
+  // Связи
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String                           // ID пользователя-владельца
+  items     Item[]                          // В блоке много элементов
+  
+  // Даты
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("blocks")
+}
+
+// Модель Элемента блока (задачи, заметки)
+model Item {
+  id        String   @id @default(uuid())
+  title     String                           // Заголовок
+  content   String?                          // Содержимое (необязательное)
+  type      String   @default("task")        // Тип: task, note, link
+  deadline  DateTime?                        // Дедлайн (необязательный)
+  
+  // Связи
+  block     Block    @relation(fields: [blockId], references: [id])
+  blockId   String                           // ID родительского блока
+  
+  // Даты
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("items")
+}
